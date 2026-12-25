@@ -6,33 +6,24 @@ disable-model-invocation: true
 
 # How
 
-A skill named in bold or in backticks, or run as `/<name>`, is the file `../<name>/SKILL.md` beside this skill's directory, and a principle named without its prefix is `../principle-<name>/SKILL.md`. Read the file and follow it. Most pstack skills are user-only, so your skill tool cannot load them. Every `delegate_task` call follows the defaults in the Subagents section of `../poteto-mode/SKILL.md`.
-
-Explore the codebase to answer "how does X work?" questions. Produce architectural explanations at the level of a senior engineer onboarding onto a subsystem, enough to build a working mental model, not so much that it reads like annotated source code.
-
-Each spawn below is a `delegate_task` child with `mode: "async"`. Explorers are titled `how explorer: <angle>` and use the `how explorer` line in `~/.config/pstack/pstack-models.md`, and every explainer is titled `how explainer: <question>` and uses the `how explainer` line. An entry `<providerInstanceId>/<model> (<effort>)` becomes `target: {"providerInstanceId": ..., "model": ..., "options": {"<effort option id>": "<effort>"}}`, with the effort option id `orchestrator_capabilities` lists for that model. Omit `target` when the value is `auto` or `inherit-parent`, or when the file or the line is missing, so the child runs on the parent thread's model. With no file, say so and suggest `/setup-pstack`. If `delegate_task` rejects an entry, use the closest model of the same provider that `orchestrator_capabilities` lists, and say so. Pick each subagent's reasoning level and fast or standard speed for the job, per the Subagents section of the **poteto-mode** skill. The child gets only its brief, so the brief carries the filled prompt template and says read-only: inspect only, no writes, no git commands. End the turn after spawning and let the completion notifications wake you.
-
-## 1. Assess complexity
+Explore the codebase to answer "how does X work?" questions.
 
 If the scope is ambiguous, state your interpretation and explore. The user can redirect.
 
-- **Simple** (a single module, a small utility, a narrow question such as "how does function X work"): no explorers. Spawn one explainer that explores and explains in one pass, built from `references/explainer-prompt.md` without the explorer-findings section. Go to step 4.
-- **Complex** (a subsystem spanning multiple files or services, a cross-cutting feature, a full architectural overview): go to step 2.
+A skill named in bold or in backticks, or run as `/<name>`, is the file `../<name>/SKILL.md` beside this skill's directory, and a principle named without its prefix is `../principle-<name>/SKILL.md`. Read the file and follow it. Most pstack skills are user-only, so your skill tool cannot load them.
 
-When in doubt, take the simple path.
+Every `delegate_task` call follows the defaults in the Subagents section of `../poteto-mode/SKILL.md`.
 
-## 2. Explore (complex only)
+## 1. Explain
 
-Decompose the question into 2 to 4 angles, each a distinct slice of the subsystem. Spawn all explorers in a single turn, each with `references/explorer-prompt.md` and its angle filled in.
+Spawn one `delegate_task` child with `mode: "async"` and title `judgment and prose: how <question>`. Read the `judgment and prose` role from `~/.config/pstack/pstack-models.md` and pass its entry as `target`. Omit `target` when the role is `auto` or `inherit-parent`, or when the file or role line is missing, so the child runs on the parent thread's model. With no file, say so and suggest `/setup-pstack`. If `delegate_task` rejects a configured entry, use the closest model of the same provider that `orchestrator_capabilities` lists, and say so.
 
-## 3. Synthesize (complex only)
+The child gets only its brief. Begin the brief with `Read <absolute poteto-mode directory>/worker.md before anything else.` Add the user's question and this prompt:
 
-Once all explorers have returned, spawn one explainer with `references/explainer-prompt.md` and every explorer's findings filled in.
+> You are writing an architectural explanation for a senior engineer. Explore the codebase and write an explanation that a senior engineer unfamiliar with this area could read and walk away with a solid mental model. They should understand the architecture well enough to start working in it confidently. You have read-only access to the codebase.
 
-## 4. Present
+The brief says `read-only: inspect only, no writes, no git commands`. End the turn after spawning and let the completion notification wake you.
 
-Present the explainer's output. Light edits for clarity or context from the conversation are fine. Do not substantially rewrite it.
+## 2. Present
 
-## Output format
-
-The explanation uses the sections defined in `references/explainer-prompt.md`, dropping any that do not apply: Overview, Key Concepts, How It Works, Where Things Live, Gotchas.
+Present the child's output. Light edits for clarity or context from the conversation are fine. Do not substantially rewrite it.

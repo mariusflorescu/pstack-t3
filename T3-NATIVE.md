@@ -78,9 +78,11 @@ interrogate reviewers: <entry>, <entry>, <entry>
 
 - An entry is `<providerInstanceId>/<model>` with an optional `(<effort>)`, validated against `orchestrator_capabilities`. A model with no effort option takes no `(<effort>)`. `inherit-parent` (or `auto`) runs the role on the parent thread's model: omit `target`.
 - Pass an entry as `target: {"providerInstanceId": ..., "model": ..., "options": {"<effort option id>": "<effort>"}}`. The effort option id is the one `orchestrator_capabilities` lists for that model (`effort` on Claude, `reasoningEffort` on Codex).
-- The effort ladder is `max` > `xhigh` > `high` > `medium` > `low`. Options outside it (`ultra`, `ultracode`, `ultrathink`) are never chosen by a budget.
-- A role with no line keeps the skill's default. With no file at all, single roles run `inherit-parent`, and a panel role takes the parent model plus the strongest model of each other provider that `orchestrator_capabilities` reports with `canRunChildTask`, up to three entries. Say so in the reply and suggest `/setup-pstack`.
-- Role names stay exactly as upstream: `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose`, `hardest tasks`, `how explorer`, `how explainer`, `why investigators`, `why synthesizer`, `reflect tooling`, `reflect judgment, divergent, synthesizer`, `arena runners`, `arena cross-judge pool`, `swarm workers`, `architect runners`, `interrogate reviewers`.
+- The effort ladder is `xhigh` > `high` > `medium` > `low`. Options outside it (`max`, `ultra`, `ultracode`, `ultrathink`) are never chosen by a budget.
+- `/setup-pstack` offers `large` at `xhigh`, `medium` at `high`, and `small` at `medium`. Most role defaults start at `xhigh`, while `swarm workers` starts at `high`. A budget moves each role's target from that default: `large` keeps it, `medium` lowers it one step, and `small` lowers it two. No role runs above `xhigh`.
+- A role with no line keeps the skill's default. With no file at all, single roles run `inherit-parent`, and a panel role takes the parent model plus the strongest model of each other family that `orchestrator_capabilities` reports with `canRunChildTask`, up to three entries. Say so in the reply and suggest `/setup-pstack`.
+- A model family comes from the `<model>` part after dropping a leading `cursor-`. `claude-fable-*` is its own family, remaining `claude-*` and `gemini-*` are families, and any other model's family is its text before the first hyphen. Distinct provider instances do not create diversity when they serve the same model family.
+- Role names stay exactly as upstream: `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose`, `arena runners`, `arena cross-judge pool`, `swarm workers`, `interrogate reviewers`.
 
 ## Translation table
 
@@ -122,7 +124,6 @@ interrogate reviewers: <entry>, <entry>, <entry>
 
 - `watch-pr`: the one-shot GitHub merge verdict. No poll loop. `watch_pull_request` waits. A run reads GitHub once and prints the verdict last; `WAITING` (nothing to do until the next wake) exits 5.
 - `worktree-audit.sh`: `--activity <tsv>` supplies the last T3 activity per worktree, built from `t3_thread_list` plus `t3_thread_read` (`worktreePath`, latest run). T3 worktrees live in `~/.t3/worktrees/<project>/`.
-- `check-plan.mjs`: its required markers follow the ported `multi-phase-plan.md`.
 - `bootstrap.ts`, `package.json`, `bun.lock`: unchanged. Bun installs `commander` beside the scripts on first run.
 
 `bun test` and `bun run typecheck` in `skills/poteto-mode/scripts` stay green.

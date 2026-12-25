@@ -4,7 +4,7 @@
 //   node scripts/check-t3-native.mjs how why    only these skill dirs
 // Exits 1 when any skill has a finding.
 import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
-import { join, dirname, resolve, relative, extname } from "node:path";
+import { join, dirname, resolve, relative, extname, isAbsolute } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -146,11 +146,13 @@ function relativeTargets(text) {
   return targets.filter((t) => /[./]/.test(t) && !/^[a-z]+:/i.test(t) && !t.includes("<") && !t.startsWith("/"));
 }
 
+const normalizeText = (text) => text.replace(/\r\n/g, "\n");
+
 function checkSkill(name) {
   const dir = join(SKILLS, name);
   const skillMd = join(dir, "SKILL.md");
   if (!existsSync(skillMd)) return [`${name}: missing SKILL.md`];
-  const skillText = readFileSync(skillMd, "utf8");
+  const skillText = normalizeText(readFileSync(skillMd, "utf8"));
   const findings = frontmatterFindings(name, skillText);
   const markdown = [];
 
@@ -158,7 +160,7 @@ function checkSkill(name) {
     if (!TEXT.has(extname(file))) continue;
     const rel = relative(SKILLS, file);
     const isMarkdown = extname(file) === ".md";
-    const lines = readFileSync(file, "utf8").split("\n");
+    const lines = normalizeText(readFileSync(file, "utf8")).split("\n");
     lines.forEach((line, i) => {
       for (const rule of RULES) {
         if (!isMarkdown && CODE_EXEMPT.has(rule.id)) continue;
@@ -171,7 +173,9 @@ function checkSkill(name) {
     markdown.push(lines.join("\n"));
     for (const target of relativeTargets(lines.join("\n"))) {
       const abs = resolve(dirname(file), target.replace(/[.,;:]+$/, ""));
-      if (!abs.startsWith(SKILLS + "/")) findings.push(`${rel} [link-escape] ${target} points outside skills/ (not installed)`);
+      const skillRelative = relative(SKILLS, abs);
+      const escapes = skillRelative.startsWith("..") || isAbsolute(skillRelative);
+      if (escapes) findings.push(`${rel} [link-escape] ${target} points outside skills/ (not installed)`);
       else if (!existsSync(abs)) findings.push(`${rel} [link-missing] ${target} does not exist`);
     }
   }
